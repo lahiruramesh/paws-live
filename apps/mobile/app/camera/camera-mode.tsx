@@ -55,10 +55,18 @@ export default function CameraModeScreen() {
       setIsStreaming(true);
       await webRTCService.startBroadcasting(cameraId);
       updateCamera(camera._id, { isOnline: true });
-    } catch (error) {
+    } catch (error: any) {
       console.error('Failed to start streaming:', error);
-      Alert.alert('Streaming Error', 'Failed to start camera streaming. Please try again.');
+      const isExpoGo = error?.message?.includes('Expo Go');
+      Alert.alert(
+        isExpoGo ? '📱 Dev Build Required' : 'Streaming Error',
+        isExpoGo
+          ? 'Live camera streaming requires a development build.\n\nRun: npx expo run:ios'
+          : 'Failed to start camera streaming. Please try again.',
+        [{ text: 'OK' }]
+      );
       setIsStreaming(false);
+
     }
   };
 

@@ -4,15 +4,15 @@ import { useCameraStore } from '@/stores/use-camera-store';
 import { Link, router } from 'expo-router';
 import React, { useState } from 'react';
 import {
-    Alert,
-    KeyboardAvoidingView,
-    Platform,
-    ScrollView,
-    StyleSheet,
-    Text,
-    TextInput,
-    TouchableOpacity,
-    View,
+  Alert,
+  KeyboardAvoidingView,
+  Platform,
+  ScrollView,
+  StyleSheet,
+  Text,
+  TextInput,
+  TouchableOpacity,
+  View,
 } from 'react-native';
 
 export default function AddCameraScreen() {
@@ -88,7 +88,7 @@ export default function AddCameraScreen() {
         isOnline: false,
       });
 
-      router.replace(`/camera/camera-mode?cameraId=${cameraId}`);
+      router.push({ pathname: '/camera/camera-mode', params: { cameraId } });
     } catch (error) {
       console.error('Failed to add camera:', error);
       Alert.alert('Error', 'Failed to add camera. Please try again.');

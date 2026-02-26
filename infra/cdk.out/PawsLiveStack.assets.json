@@ -1,0 +1,51 @@
+{
+  "version": "50.0.0",
+  "files": {
+    "826f360469aaafbb8674ab5aac54887fbfbae07065ebbafaa34a6e59150eb3d2": {
+      "displayName": "NovaProVisionHandler/Code",
+      "source": {
+        "path": "asset.826f360469aaafbb8674ab5aac54887fbfbae07065ebbafaa34a6e59150eb3d2",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "462774209876-us-east-1-0573e393": {
+          "bucketName": "cdk-hnb659fds-assets-462774209876-us-east-1",
+          "objectKey": "826f360469aaafbb8674ab5aac54887fbfbae07065ebbafaa34a6e59150eb3d2.zip",
+          "region": "us-east-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::462774209876:role/cdk-hnb659fds-file-publishing-role-462774209876-us-east-1"
+        }
+      }
+    },
+    "3572901024031d245619c13b639fc3a5d30cd409ebf6f495fd0839a2e16dad56": {
+      "displayName": "NovaSonicVoiceHandler/Code",
+      "source": {
+        "path": "asset.3572901024031d245619c13b639fc3a5d30cd409ebf6f495fd0839a2e16dad56",
+        "packaging": "zip"
+      },
+      "destinations": {
+        "462774209876-us-east-1-6488c4c6": {
+          "bucketName": "cdk-hnb659fds-assets-462774209876-us-east-1",
+          "objectKey": "3572901024031d245619c13b639fc3a5d30cd409ebf6f495fd0839a2e16dad56.zip",
+          "region": "us-east-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::462774209876:role/cdk-hnb659fds-file-publishing-role-462774209876-us-east-1"
+        }
+      }
+    },
+    "bfb525000104206940002e3d003ce8b4a2a5899992c7487b49e5635c50d77bfb": {
+      "displayName": "PawsLiveStack Template",
+      "source": {
+        "path": "PawsLiveStack.template.json",
+        "packaging": "file"
+      },
+      "destinations": {
+        "462774209876-us-east-1-ff4e49ef": {
+          "bucketName": "cdk-hnb659fds-assets-462774209876-us-east-1",
+          "objectKey": "bfb525000104206940002e3d003ce8b4a2a5899992c7487b49e5635c50d77bfb.json",
+          "region": "us-east-1",
+          "assumeRoleArn": "arn:${AWS::Partition}:iam::462774209876:role/cdk-hnb659fds-file-publishing-role-462774209876-us-east-1"
+        }
+      }
+    }
+  },
+  "dockerImages": {}
+}

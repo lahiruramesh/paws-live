@@ -1,54 +1,59 @@
+/**
+ * CameraFeed — wraps the WebRTC service to display a live video feed
+ * for a connected camera. Replaces the previous LiveKit/Convex implementation.
+ */
 import { Colors } from '@/constants/theme';
-import { api } from '@/convex/_generated/api';
 import { useColorScheme } from '@/hooks/use-color-scheme';
-import { liveKitService } from '@/services/livekit';
-import { VideoView } from '@livekit/react-native';
-import { useMutation } from 'convex/react';
-import React,{ useEffect,useState } from 'react';
-import { ActivityIndicator,StyleSheet,Text,TouchableOpacity,View } from 'react-native';
+import { webRTCService } from '@/services/webrtc';
+import React, { useEffect, useState } from 'react';
+import {
+  ActivityIndicator,
+  StyleSheet,
+  Text,
+  TouchableOpacity,
+  View,
+} from 'react-native';
+import { RTCView } from 'react-native-webrtc';
 
 interface CameraFeedProps {
-  roomName: string;
-  participantName: string;
-  isPublisher?: boolean;
+  cameraId: string;
   style?: any;
 }
 
-export function CameraFeed({ roomName, participantName, isPublisher = false, style }: CameraFeedProps) {
+export function CameraFeed({ cameraId, style }: CameraFeedProps) {
   const colorScheme = useColorScheme();
   const colors = Colors[colorScheme ?? 'light'];
   const [isConnecting, setIsConnecting] = useState(true);
   const [error, setError] = useState<string | null>(null);
+  const [streamUrl, setStreamUrl] = useState<string | null>(null);
 
-  const generateToken = useMutation(api.livekit.generateToken);
-  const room = liveKitService.getRoom();
+  const connect = async () => {
+    setIsConnecting(true);
+    setError(null);
+    try {
+      webRTCService.onRemoteStream = (stream) => {
+        setStreamUrl(stream.toURL());
+        setIsConnecting(false);
+      };
+      webRTCService.onConnectionStateChange = (state) => {
+        if (state === 'failed' || state === 'disconnected') {
+          setError(`Connection ${state}`);
+          setIsConnecting(false);
+        }
+      };
+      await webRTCService.connectToCamera(cameraId);
+    } catch (err: any) {
+      setError(err?.message ?? 'Failed to connect');
+      setIsConnecting(false);
+    }
+  };
 
   useEffect(() => {
-    const connectToRoom = async () => {
-      try {
-        setIsConnecting(true);
-        setError(null);
-        
-        const token = await generateToken({
-          roomName,
-          participantName,
-          isPublisher,
-        });
-        
-        await liveKitService.connectToRoom(roomName, token);
-      } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to connect');
-      } finally {
-        setIsConnecting(false);
-      }
-    };
-
-    connectToRoom();
-
+    connect();
     return () => {
-      // Cleanup will be handled by parent component
+      webRTCService.disconnect();
     };
-  }, [roomName, participantName, isPublisher, generateToken]);
+  }, [cameraId]);
 
   if (isConnecting) {
     return (
@@ -64,29 +69,11 @@ export function CameraFeed({ roomName, participantName, isPublisher = false, sty
   if (error) {
     return (
       <View style={[styles.container, style, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.errorText, { color: colors.error }]}>
-          Connection failed
-        </Text>
-        <Text style={[styles.errorSubtext, { color: colors.textSecondary }]}>
-          {error}
-        </Text>
+        <Text style={[styles.errorText, { color: colors.error }]}>Connection failed</Text>
+        <Text style={[styles.errorSubtext, { color: colors.textSecondary }]}>{error}</Text>
         <TouchableOpacity
           style={[styles.retryButton, { backgroundColor: colors.primary }]}
-          onPress={async () => {
-            setError(null);
-            setIsConnecting(true);
-            try {
-              const token = await generateToken({
-                roomName,
-                participantName,
-                isPublisher,
-              });
-              await liveKitService.connectToRoom(roomName, token);
-            } catch (err) {
-              setError(err instanceof Error ? err.message : 'Failed to connect');
-              setIsConnecting(false);
-            }
-          }}
+          onPress={connect}
         >
           <Text style={styles.retryButtonText}>Retry</Text>
         </TouchableOpacity>
@@ -94,56 +81,22 @@ export function CameraFeed({ roomName, participantName, isPublisher = false, sty
     );
   }
 
-  if (!room) {
+  if (!streamUrl) {
     return (
       <View style={[styles.container, style, { backgroundColor: colors.surface }]}>
         <Text style={[styles.statusText, { color: colors.textSecondary }]}>
-          No active connection
+          Waiting for camera feed…
         </Text>
       </View>
     );
   }
-
-  const participants = liveKitService.getParticipants();
-  const filteredRemoteParticipants = participants.filter(p => !p.isLocal);
-
-  if (filteredRemoteParticipants.length === 0) {
-    return (
-      <View style={[styles.container, style, { backgroundColor: colors.surface }]}>
-        <Text style={[styles.statusText, { color: colors.textSecondary }]}>
-          Waiting for camera feed...
-        </Text>
-      </View>
-    );
-  }
-
-  // For simplicity, show the first remote participant's video
-  const participant = filteredRemoteParticipants[0];
-  const videoTrack = participant.getTrackPublications().find(
-    (pub: any) => pub.kind === 'video' && pub.track
-  );
 
   return (
     <View style={[styles.container, style]}>
-      {videoTrack?.track ? (
-        <VideoView
-          style={styles.videoView}
-          objectFit="cover"
-        />
-      ) : (
-        <View style={[styles.noVideo, { backgroundColor: colors.surface }]}>
-          <Text style={[styles.statusText, { color: colors.textSecondary }]}>
-            Video not available
-          </Text>
-        </View>
-      )}
-
-      {/* Connection status indicator */}
+      <RTCView streamURL={streamUrl} style={styles.videoView} objectFit="cover" />
       <View style={styles.statusIndicator}>
         <View style={[styles.statusDot, { backgroundColor: colors.success }]} />
-        <Text style={[styles.statusTextSmall, { color: colors.textSecondary }]}>
-          Live
-        </Text>
+        <Text style={styles.statusTextSmall}>Live</Text>
       </View>
     </View>
   );
@@ -157,60 +110,23 @@ const styles = StyleSheet.create({
     borderRadius: 16,
     overflow: 'hidden',
   },
-  videoView: {
-    width: '100%',
-    height: '100%',
-  },
-  noVideo: {
-    flex: 1,
-    justifyContent: 'center',
-    alignItems: 'center',
-    width: '100%',
-  },
-  statusText: {
-    fontSize: 16,
-    marginTop: 12,
-  },
-  errorText: {
-    fontSize: 18,
-    fontWeight: '600',
-  },
-  errorSubtext: {
-    fontSize: 14,
-    marginTop: 8,
-    textAlign: 'center',
-    paddingHorizontal: 20,
-  },
-  retryButton: {
-    marginTop: 20,
-    paddingHorizontal: 24,
-    paddingVertical: 12,
-    borderRadius: 8,
-  },
-  retryButtonText: {
-    color: 'white',
-    fontSize: 16,
-    fontWeight: '600',
-  },
+  videoView: { width: '100%', height: '100%' },
+  statusText: { fontSize: 16, marginTop: 12 },
+  errorText: { fontSize: 18, fontWeight: '600' },
+  errorSubtext: { fontSize: 14, marginTop: 8, textAlign: 'center', paddingHorizontal: 20 },
+  retryButton: { marginTop: 20, paddingHorizontal: 24, paddingVertical: 12, borderRadius: 8 },
+  retryButtonText: { color: 'white', fontSize: 16, fontWeight: '600' },
   statusIndicator: {
     position: 'absolute',
     top: 12,
     right: 12,
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: 'rgba(0, 0, 0, 0.6)',
+    backgroundColor: 'rgba(0,0,0,0.6)',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: 12,
   },
-  statusDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    marginRight: 6,
-  },
-  statusTextSmall: {
-    fontSize: 12,
-    color: 'white',
-  },
+  statusDot: { width: 8, height: 8, borderRadius: 4, marginRight: 6 },
+  statusTextSmall: { fontSize: 12, color: '#fff' },
 });

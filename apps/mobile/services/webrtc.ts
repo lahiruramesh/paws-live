@@ -1,10 +1,23 @@
-import {
-  mediaDevices,
-  MediaStream,
-  RTCIceCandidate,
-  RTCPeerConnection,
-  RTCSessionDescription,
-} from 'react-native-webrtc';
+// react-native-webrtc requires a dev build — guard for Expo Go compatibility
+let mediaDevices: any = null;
+let MediaStream: any = null;
+let RTCIceCandidate: any = null;
+let RTCPeerConnection: any = null;
+let RTCSessionDescription: any = null;
+
+try {
+  const webrtc = require('react-native-webrtc');
+  mediaDevices = webrtc.mediaDevices;
+  MediaStream = webrtc.MediaStream;
+  RTCIceCandidate = webrtc.RTCIceCandidate;
+  RTCPeerConnection = webrtc.RTCPeerConnection;
+  RTCSessionDescription = webrtc.RTCSessionDescription;
+} catch {
+  // Running in Expo Go — native WebRTC module unavailable
+  // All WebRTC calls will be no-ops; connect a development build for full functionality
+  console.warn('[WebRTC] Native module not available — use a dev build for live streaming');
+}
+
 import { apiClient } from './api-client';
 
 const ICE_SERVERS = {
@@ -25,6 +38,9 @@ export class WebRTCService {
   onConnectionStateChange: ((state: string) => void) | null = null;
 
   private createPeerConnection() {
+    if (!RTCPeerConnection) {
+      throw new Error('WebRTC is not available in Expo Go — please use a development build');
+    }
     const pc = new RTCPeerConnection(ICE_SERVERS);
 
     // Type assertion needed due to react-native-webrtc EventTarget types
@@ -41,10 +57,10 @@ export class WebRTCService {
     // Handle track event for receiving remote media
     (pc as any).addEventListener('track', (event: any) => {
       console.log('Track event received:', event);
-      
+
       // Handle both event.streams (standard) and event.stream (some implementations)
       const streams = event.streams || (event.stream ? [event.stream] : null);
-      
+
       if (streams && streams[0]) {
         console.log('Remote stream received:', streams[0]);
         this.remoteStream = streams[0];
@@ -57,7 +73,7 @@ export class WebRTCService {
         } else {
           this.remoteStream.addTrack(event.track);
         }
-        this.onRemoteStream?.(this.remoteStream);
+        this.onRemoteStream?.(this.remoteStream!);
       }
     });
 
@@ -75,6 +91,9 @@ export class WebRTCService {
   }
 
   async startBroadcasting(cameraId: string): Promise<MediaStream> {
+    if (!mediaDevices || !RTCPeerConnection) {
+      throw new Error('WebRTC is not available in Expo Go — please use a development build');
+    }
     console.log('Starting broadcast for camera:', cameraId);
     this.cameraId = cameraId;
     const pc = this.createPeerConnection();

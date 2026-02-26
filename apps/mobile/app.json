@@ -13,7 +13,8 @@
       "bundleIdentifier": "com.lahiruramesh.paws-live",
       "infoPlist": {
         "NSCameraUsageDescription": "PawsLive needs access to your camera to monitor your pets",
-        "NSMicrophoneUsageDescription": "PawsLive needs access to your microphone to speak to your pets"
+        "NSMicrophoneUsageDescription": "PawsLive needs access to your microphone to speak to your pets",
+        "ITSAppUsesNonExemptEncryption": false
       },
       "bitcode": false
     },
@@ -27,14 +28,6 @@
       "edgeToEdgeEnabled": true,
       "predictiveBackGestureEnabled": false,
       "permissions": [
-        "android.permission.CAMERA",
-        "android.permission.RECORD_AUDIO",
-        "android.permission.MODIFY_AUDIO_SETTINGS",
-        "android.permission.ACCESS_NETWORK_STATE",
-        "android.permission.INTERNET",
-        "android.permission.SYSTEM_ALERT_WINDOW",
-        "android.permission.WAKE_LOCK",
-        "android.permission.BLUETOOTH",
         "android.permission.CAMERA",
         "android.permission.RECORD_AUDIO",
         "android.permission.MODIFY_AUDIO_SETTINGS",
@@ -69,6 +62,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "32b5bcbe-ca17-4ee2-a91f-b6890398d127"
+      }
     }
   }
 }

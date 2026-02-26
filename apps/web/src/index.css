@@ -1,0 +1,71 @@
+/* ── Global Reset & Design System ────────────────────────────────────────── */
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --color-bg:             #0D1117;
+  --color-surface:        #161B22;
+  --color-surface-2:      #21262D;
+  --color-border:         rgba(255,255,255,0.08);
+  --color-text:           #F0F6FC;
+  --color-text-secondary: #8B949E;
+  --color-text-muted:     #6E7681;
+  --color-primary:        #008080;
+  --color-primary-light:  #00B2B2;
+  --color-primary-glass:  rgba(0,128,128,0.15);
+  --color-accent:         #FF7F50;
+  --color-success:        #3FB950;
+  --color-warning:        #D29922;
+  --color-error:          #F85149;
+  --glass-bg:             rgba(255,255,255,0.05);
+  --glass-border:         rgba(255,255,255,0.10);
+  --glass-blur:           16px;
+  --font-sans:            "Inter", system-ui, -apple-system, sans-serif;
+  --font-mono:            "JetBrains Mono", ui-monospace, monospace;
+  --radius-sm:  8px;
+  --radius-md:  12px;
+  --radius-lg:  16px;
+  --radius-xl:  24px;
+  --shadow-glow: 0 0 20px rgba(0,128,128,0.4), 0 0 60px rgba(0,128,128,0.15);
+  --sidebar-w:  220px;
+  --right-w:    300px;
+  --dock-h:     140px;
+  --t-base:     250ms;
+}
+
+html { font-size: 15px; -webkit-font-smoothing: antialiased; }
+
+body {
+  font-family: var(--font-sans);
+  background: var(--color-bg);
+  color: var(--color-text);
+  line-height: 1.5;
+  overflow-x: hidden;
+}
+
+/* Scrollbars */
+::-webkit-scrollbar { width: 6px; height: 6px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: var(--color-surface-2); border-radius: 3px; }
+
+/* Glass mixin utility class */
+.glass {
+  background: var(--glass-bg);
+  backdrop-filter: blur(var(--glass-blur));
+  -webkit-backdrop-filter: blur(var(--glass-blur));
+  border: 1px solid var(--glass-border);
+  border-radius: var(--radius-lg);
+}
+
+/* Transitions */
+.t { transition: all var(--t-base) ease; }
+
+/* Landing theme overrides */
+body.landing {
+  --color-bg:         #FFFDD0;
+  --color-surface:    #FFFFFF;
+  --color-text:       #1A1A2E;
+  --color-text-secondary: #4A4A6A;
+  --color-primary:    #FF7F50;
+  --glass-bg:         rgba(255,255,255,0.70);
+  --glass-border:     rgba(0,0,0,0.08);
+}

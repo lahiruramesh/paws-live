@@ -1,0 +1,29 @@
+{
+    "name": "@pawslive/infra",
+    "version": "1.0.0",
+    "private": true,
+    "scripts": {
+        "build": "tsc",
+        "synth": "cdk synth",
+        "deploy": "cdk deploy --require-approval never",
+        "destroy": "cdk destroy",
+        "diff": "cdk diff",
+        "bootstrap": "cdk bootstrap"
+    },
+    "dependencies": {
+        "@aws-sdk/client-bedrock-runtime": "^3.758.0",
+        "@aws-sdk/client-kinesis-video": "^3.758.0",
+        "@aws-sdk/client-kinesis-video-archived-media": "^3.758.0",
+        "aws-cdk-lib": "^2.180.0",
+        "constructs": "^10.4.2"
+    },
+    "devDependencies": {
+        "@types/aws-lambda": "^8.10.147",
+        "@types/node": "^22.13.1",
+        "aws-cdk": "^2.180.0",
+        "typescript": "~5.7.3"
+    },
+    "bin": {
+        "pawslive-infra": "bin/pawslive-infra.js"
+    }
+}

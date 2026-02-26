@@ -1,11 +1,12 @@
 import type {
   ApiResponse,
+  Camera, CameraShare,
   GetActivitiesResponse,
   GetCamerasResponse,
   GetMeResponse,
   GetSettingsResponse,
+  User,
 } from '@pawslive/shared';
-import type { Camera, CameraShare, User } from '@pawslive/shared';
 
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_URL || 'http://localhost:3001';
 
@@ -117,6 +118,32 @@ class ApiClient {
   pollSignals(cameraId: string) {
     return this.request<ApiResponse<Array<{ id: string; type: string; payload: any; fromUserId: string }>>>(
       `/api/signaling/poll/${cameraId}`
+    );
+  }
+
+  // ── AWS AI ────────────────────────────────────────────────
+
+  analyzeFrame(data: { cameraId: string; petName?: string; frameBase64?: string }) {
+    return this.request<{ label: string; confidence: number }>('/api/bedrock/analyze', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  synthesizeVoice(data: { audioBase64: string; petName?: string }) {
+    return this.request<{ audioBase64: string }>('/api/nova-sonic/synthesize', {
+      method: 'POST',
+      body: JSON.stringify(data),
+    });
+  }
+
+  getClips(params?: { cameraId?: string; limit?: number }) {
+    const searchParams = new URLSearchParams();
+    if (params?.cameraId) searchParams.set('cameraId', params.cameraId);
+    if (params?.limit) searchParams.set('limit', String(params.limit));
+    const qs = searchParams.toString();
+    return this.request<{ data: Array<{ id: string; url: string; thumbnailUrl?: string; duration?: number; createdAt: number; cameraId: string }> }>(
+      `/api/clips${qs ? `?${qs}` : ''}`
     );
   }
 }

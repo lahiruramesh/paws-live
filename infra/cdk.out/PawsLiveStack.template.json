@@ -1,0 +1,597 @@
+{
+ "Description": "Paws Live — pet-monitoring cloud core (KVS · Bedrock Nova · S3 Reels)",
+ "Resources": {
+  "PetCameraStream": {
+   "Type": "AWS::KinesisVideo::Stream",
+   "Properties": {
+    "DataRetentionInHours": 24,
+    "MediaType": "video/h264",
+    "Name": "PetCameraStream",
+    "Tags": [
+     {
+      "Key": "Environment",
+      "Value": "PawsLiveStack"
+     },
+     {
+      "Key": "ManagedBy",
+      "Value": "CDK"
+     },
+     {
+      "Key": "Project",
+      "Value": "PawsLive"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/PetCameraStream"
+   }
+  },
+  "NovaReelsBucket8E7725F9": {
+   "Type": "AWS::S3::Bucket",
+   "Properties": {
+    "BucketEncryption": {
+     "ServerSideEncryptionConfiguration": [
+      {
+       "ServerSideEncryptionByDefault": {
+        "SSEAlgorithm": "AES256"
+       }
+      }
+     ]
+    },
+    "CorsConfiguration": {
+     "CorsRules": [
+      {
+       "AllowedHeaders": [
+        "*"
+       ],
+       "AllowedMethods": [
+        "GET"
+       ],
+       "AllowedOrigins": [
+        "*"
+       ],
+       "MaxAge": 3600
+      }
+     ]
+    },
+    "LifecycleConfiguration": {
+     "Rules": [
+      {
+       "ExpirationInDays": 7,
+       "Id": "ExpireReelsAfter7Days",
+       "NoncurrentVersionExpiration": {
+        "NoncurrentDays": 1
+       },
+       "Prefix": "reels/",
+       "Status": "Enabled"
+      }
+     ]
+    },
+    "PublicAccessBlockConfiguration": {
+     "BlockPublicAcls": true,
+     "BlockPublicPolicy": true,
+     "IgnorePublicAcls": true,
+     "RestrictPublicBuckets": true
+    },
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "CDK"
+     },
+     {
+      "Key": "Project",
+      "Value": "PawsLive"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Retain",
+   "DeletionPolicy": "Retain",
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/NovaReelsBucket/Resource"
+   }
+  },
+  "NovaReelsBucketPolicyA9AFC233": {
+   "Type": "AWS::S3::BucketPolicy",
+   "Properties": {
+    "Bucket": {
+     "Ref": "NovaReelsBucket8E7725F9"
+    },
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": "s3:*",
+       "Condition": {
+        "Bool": {
+         "aws:SecureTransport": "false"
+        }
+       },
+       "Effect": "Deny",
+       "Principal": {
+        "AWS": "*"
+       },
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "NovaReelsBucket8E7725F9",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "NovaReelsBucket8E7725F9",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/NovaReelsBucket/Policy/Resource"
+   }
+  },
+  "BedrockNovaPolicy24FEE565": {
+   "Type": "AWS::IAM::ManagedPolicy",
+   "Properties": {
+    "Description": "Allows invoking Amazon Nova Pro and Nova Sonic via Bedrock Runtime",
+    "ManagedPolicyName": "PawsLive-BedrockNovaAccess",
+    "Path": "/",
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "bedrock:InvokeModel",
+        "bedrock:InvokeModelWithResponseStream"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-pro-v1:0",
+        "arn:aws:bedrock:us-east-1::foundation-model/amazon.nova-sonic-v1:0"
+       ],
+       "Sid": "InvokeNovaModels"
+      }
+     ],
+     "Version": "2012-10-17"
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/BedrockNovaPolicy/Resource"
+   }
+  },
+  "PawsLiveLambdaRole57164CBD": {
+   "Type": "AWS::IAM::Role",
+   "Properties": {
+    "AssumeRolePolicyDocument": {
+     "Statement": [
+      {
+       "Action": "sts:AssumeRole",
+       "Effect": "Allow",
+       "Principal": {
+        "Service": "lambda.amazonaws.com"
+       }
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "ManagedPolicyArns": [
+     {
+      "Fn::Join": [
+       "",
+       [
+        "arn:",
+        {
+         "Ref": "AWS::Partition"
+        },
+        ":iam::aws:policy/service-role/AWSLambdaBasicExecutionRole"
+       ]
+      ]
+     },
+     {
+      "Ref": "BedrockNovaPolicy24FEE565"
+     }
+    ],
+    "RoleName": "PawsLive-LambdaExecutionRole",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "CDK"
+     },
+     {
+      "Key": "Project",
+      "Value": "PawsLive"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/PawsLiveLambdaRole/Resource"
+   }
+  },
+  "PawsLiveLambdaRoleDefaultPolicy6C53BE1D": {
+   "Type": "AWS::IAM::Policy",
+   "Properties": {
+    "PolicyDocument": {
+     "Statement": [
+      {
+       "Action": [
+        "kinesisvideo:DescribeStream",
+        "kinesisvideo:GetDataEndpoint",
+        "kinesisvideo:GetMedia",
+        "kinesisvideo:GetMediaForFragmentList",
+        "kinesisvideo:ListFragments"
+       ],
+       "Effect": "Allow",
+       "Resource": {
+        "Fn::GetAtt": [
+         "PetCameraStream",
+         "Arn"
+        ]
+       },
+       "Sid": "KinesisVideoRead"
+      },
+      {
+       "Action": [
+        "s3:Abort*",
+        "s3:DeleteObject*",
+        "s3:GetBucket*",
+        "s3:GetObject*",
+        "s3:List*",
+        "s3:PutObject",
+        "s3:PutObjectLegalHold",
+        "s3:PutObjectRetention",
+        "s3:PutObjectTagging",
+        "s3:PutObjectVersionTagging"
+       ],
+       "Effect": "Allow",
+       "Resource": [
+        {
+         "Fn::GetAtt": [
+          "NovaReelsBucket8E7725F9",
+          "Arn"
+         ]
+        },
+        {
+         "Fn::Join": [
+          "",
+          [
+           {
+            "Fn::GetAtt": [
+             "NovaReelsBucket8E7725F9",
+             "Arn"
+            ]
+           },
+           "/*"
+          ]
+         ]
+        }
+       ]
+      }
+     ],
+     "Version": "2012-10-17"
+    },
+    "PolicyName": "PawsLiveLambdaRoleDefaultPolicy6C53BE1D",
+    "Roles": [
+     {
+      "Ref": "PawsLiveLambdaRole57164CBD"
+     }
+    ]
+   },
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/PawsLiveLambdaRole/DefaultPolicy/Resource"
+   }
+  },
+  "NovaProVisionLogGroupA6CE572A": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "LogGroupName": "/aws/lambda/PawsLive-NovaProVisionHandler",
+    "RetentionInDays": 7,
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "CDK"
+     },
+     {
+      "Key": "Project",
+      "Value": "PawsLive"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/NovaProVisionLogGroup/Resource"
+   }
+  },
+  "NovaSonicVoiceLogGroupD20FDBFD": {
+   "Type": "AWS::Logs::LogGroup",
+   "Properties": {
+    "LogGroupName": "/aws/lambda/PawsLive-NovaSonicVoiceHandler",
+    "RetentionInDays": 7,
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "CDK"
+     },
+     {
+      "Key": "Project",
+      "Value": "PawsLive"
+     }
+    ]
+   },
+   "UpdateReplacePolicy": "Delete",
+   "DeletionPolicy": "Delete",
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/NovaSonicVoiceLogGroup/Resource"
+   }
+  },
+  "NovaProVisionHandler778609E8": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-462774209876-us-east-1",
+     "S3Key": "826f360469aaafbb8674ab5aac54887fbfbae07065ebbafaa34a6e59150eb3d2.zip"
+    },
+    "Description": "Fetches a KVS fragment, samples a frame, and asks Nova Pro to classify pet behaviour.",
+    "Environment": {
+     "Variables": {
+      "KVS_STREAM_NAME": "PetCameraStream",
+      "REELS_BUCKET": {
+       "Ref": "NovaReelsBucket8E7725F9"
+      },
+      "BEDROCK_REGION": "us-east-1",
+      "NOVA_PRO_MODEL_ID": "amazon.nova-pro-v1:0",
+      "NOVA_SONIC_MODEL_ID": "amazon.nova-sonic-v1:0"
+     }
+    },
+    "FunctionName": "PawsLive-NovaProVisionHandler",
+    "Handler": "index.handler",
+    "LoggingConfig": {
+     "LogGroup": {
+      "Ref": "NovaProVisionLogGroupA6CE572A"
+     }
+    },
+    "MemorySize": 512,
+    "Role": {
+     "Fn::GetAtt": [
+      "PawsLiveLambdaRole57164CBD",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "CDK"
+     },
+     {
+      "Key": "Project",
+      "Value": "PawsLive"
+     }
+    ],
+    "Timeout": 60
+   },
+   "DependsOn": [
+    "PawsLiveLambdaRoleDefaultPolicy6C53BE1D",
+    "PawsLiveLambdaRole57164CBD"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/NovaProVisionHandler/Resource",
+    "aws:asset:path": "asset.826f360469aaafbb8674ab5aac54887fbfbae07065ebbafaa34a6e59150eb3d2",
+    "aws:asset:is-bundled": true,
+    "aws:asset:property": "Code"
+   }
+  },
+  "NovaSonicVoiceHandler69A178CD": {
+   "Type": "AWS::Lambda::Function",
+   "Properties": {
+    "Architectures": [
+     "arm64"
+    ],
+    "Code": {
+     "S3Bucket": "cdk-hnb659fds-assets-462774209876-us-east-1",
+     "S3Key": "3572901024031d245619c13b639fc3a5d30cd409ebf6f495fd0839a2e16dad56.zip"
+    },
+    "Description": "Synthesises calming pet audio via Nova Sonic and streams raw PCM back to the caller.",
+    "Environment": {
+     "Variables": {
+      "KVS_STREAM_NAME": "PetCameraStream",
+      "REELS_BUCKET": {
+       "Ref": "NovaReelsBucket8E7725F9"
+      },
+      "BEDROCK_REGION": "us-east-1",
+      "NOVA_PRO_MODEL_ID": "amazon.nova-pro-v1:0",
+      "NOVA_SONIC_MODEL_ID": "amazon.nova-sonic-v1:0"
+     }
+    },
+    "FunctionName": "PawsLive-NovaSonicVoiceHandler",
+    "Handler": "index.handler",
+    "LoggingConfig": {
+     "LogGroup": {
+      "Ref": "NovaSonicVoiceLogGroupD20FDBFD"
+     }
+    },
+    "MemorySize": 1024,
+    "Role": {
+     "Fn::GetAtt": [
+      "PawsLiveLambdaRole57164CBD",
+      "Arn"
+     ]
+    },
+    "Runtime": "nodejs22.x",
+    "Tags": [
+     {
+      "Key": "ManagedBy",
+      "Value": "CDK"
+     },
+     {
+      "Key": "Project",
+      "Value": "PawsLive"
+     }
+    ],
+    "Timeout": 60
+   },
+   "DependsOn": [
+    "PawsLiveLambdaRoleDefaultPolicy6C53BE1D",
+    "PawsLiveLambdaRole57164CBD"
+   ],
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/NovaSonicVoiceHandler/Resource",
+    "aws:asset:path": "asset.3572901024031d245619c13b639fc3a5d30cd409ebf6f495fd0839a2e16dad56",
+    "aws:asset:is-bundled": true,
+    "aws:asset:property": "Code"
+   }
+  },
+  "NovaSonicVoiceHandlerFunctionUrl851B8FE9": {
+   "Type": "AWS::Lambda::Url",
+   "Properties": {
+    "AuthType": "AWS_IAM",
+    "Cors": {
+     "AllowHeaders": [
+      "Content-Type",
+      "Authorization"
+     ],
+     "AllowMethods": [
+      "POST"
+     ],
+     "AllowOrigins": [
+      "*"
+     ],
+     "MaxAge": 300
+    },
+    "InvokeMode": "RESPONSE_STREAM",
+    "TargetFunctionArn": {
+     "Fn::GetAtt": [
+      "NovaSonicVoiceHandler69A178CD",
+      "Arn"
+     ]
+    }
+   },
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/NovaSonicVoiceHandler/FunctionUrl/Resource"
+   }
+  },
+  "CDKMetadata": {
+   "Type": "AWS::CDK::Metadata",
+   "Properties": {
+    "Analytics": "v2:deflate64:H4sIAAAAAAAA/1WN3W6DMAxGn6X3wWO0L7AibTf7U1GvkQsBGUJSxUmrKcq7TwE6tKvz+fORXUBxyCHf4Z2zph0zRRcIlcNmFHjnOoykJRPfqJUGyk5XzkqcBO8hHH0zSifKTq9pwbdR1Pxs9TovwxFZRkE4QfhAjb1sN/1/cTJKpnbmJi0pCmV6hvBu+jdr/DVtHjkKhdOlxVqbVg4MnzNevW4cGS14XyOzdAwvCasMoez0n/MIZ6vS5bNVMYpZrxz2pPvUfnl39S6K9AYGfroVB3guIN8NTJRZrx1NEk4LfwGc7MCBZwEAAA=="
+   },
+   "Metadata": {
+    "aws:cdk:path": "PawsLiveStack/CDKMetadata/Default"
+   }
+  }
+ },
+ "Outputs": {
+  "CameraStreamArn": {
+   "Description": "ARN of the PetCameraStream Kinesis Video Stream",
+   "Value": {
+    "Fn::GetAtt": [
+     "PetCameraStream",
+     "Arn"
+    ]
+   },
+   "Export": {
+    "Name": "PawsLive-CameraStreamArn"
+   }
+  },
+  "NovaReelsBucketName": {
+   "Description": "S3 bucket holding Nova Reels clips (7-day expiry)",
+   "Value": {
+    "Ref": "NovaReelsBucket8E7725F9"
+   },
+   "Export": {
+    "Name": "PawsLive-ReelsBucketName"
+   }
+  },
+  "NovaProVisionFunctionArn": {
+   "Description": "ARN of the Nova Pro Vision analysis Lambda",
+   "Value": {
+    "Fn::GetAtt": [
+     "NovaProVisionHandler778609E8",
+     "Arn"
+    ]
+   },
+   "Export": {
+    "Name": "PawsLive-NovaProVisionArn"
+   }
+  },
+  "NovaSonicVoiceFunctionArn": {
+   "Description": "ARN of the Nova Sonic Voice synthesis Lambda",
+   "Value": {
+    "Fn::GetAtt": [
+     "NovaSonicVoiceHandler69A178CD",
+     "Arn"
+    ]
+   },
+   "Export": {
+    "Name": "PawsLive-NovaSonicVoiceArn"
+   }
+  },
+  "NovaSonicVoiceFunctionUrl": {
+   "Description": "Function URL for Nova Sonic streaming endpoint (use from Hono API)",
+   "Value": {
+    "Fn::GetAtt": [
+     "NovaSonicVoiceHandlerFunctionUrl851B8FE9",
+     "FunctionUrl"
+    ]
+   },
+   "Export": {
+    "Name": "PawsLive-NovaSonicVoiceUrl"
+   }
+  },
+  "BedrockPolicyArn": {
+   "Description": "ARN of the managed policy granting Bedrock Nova model access",
+   "Value": {
+    "Ref": "BedrockNovaPolicy24FEE565"
+   },
+   "Export": {
+    "Name": "PawsLive-BedrockPolicyArn"
+   }
+  }
+ },
+ "Parameters": {
+  "BootstrapVersion": {
+   "Type": "AWS::SSM::Parameter::Value<String>",
+   "Default": "/cdk-bootstrap/hnb659fds/version",
+   "Description": "Version of the CDK Bootstrap resources in this environment, automatically retrieved from SSM Parameter Store. [cdk:skip]"
+  }
+ },
+ "Rules": {
+  "CheckBootstrapVersion": {
+   "Assertions": [
+    {
+     "Assert": {
+      "Fn::Not": [
+       {
+        "Fn::Contains": [
+         [
+          "1",
+          "2",
+          "3",
+          "4",
+          "5"
+         ],
+         {
+          "Ref": "BootstrapVersion"
+         }
+        ]
+       }
+      ]
+     },
+     "AssertDescription": "CDK bootstrap stack version 6 required. Please run 'cdk bootstrap' with a recent version of the CDK CLI."
+    }
+   ]
+  }
+ }
+}

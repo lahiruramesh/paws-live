@@ -1,3 +1,4 @@
-export * from './types.ts';
-export * from './schemas.ts';
-export * from './api-contracts.ts';
+export * from './api-contracts';
+export * from './schemas';
+export * from './types';
+
